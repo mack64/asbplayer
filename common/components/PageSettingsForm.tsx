@@ -10,12 +10,12 @@ import Button from '@mui/material/Button';
 import CloseIcon from '@mui/icons-material/Close';
 import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
-import Switch from '@mui/material/Switch';
 import Alert from '@mui/material/Alert';
-import LabelWithHoverEffect from '@project/common/components/LabelWithHoverEffect';
 import { pageMetadata } from '@project/common/pages';
 import ListField from '@project/common/components/ListField';
 import SettingsTextField from '@project/common/components/SettingsTextField';
+import PageIntegrationFields from '@project/common/components/PageIntegrationFields';
+import type { PageIntegrationFieldValues } from '@project/common/components/PageIntegrationFields';
 
 const maxAdditionalHostsLength = 50;
 const youtubeTargetLanguageLimit = 3;
@@ -226,78 +226,44 @@ const DefaultPageSettingsForm = ({
                                 });
                             }}
                         />
-                        <SettingsTextField
-                            label={t('extension.settings.pages.syncAllowedAtPath')}
-                            value={overrides?.syncAllowedAtPath ?? defaultPageConfig.syncAllowedAtPath ?? ''}
-                            onChange={(e) => handleOverrideFieldChanged('syncAllowedAtPath', e.target.value)}
-                        />
-                        <SettingsTextField
-                            label={t('extension.settings.pages.syncAllowedAtHash')}
-                            value={overrides?.syncAllowedAtHash ?? defaultPageConfig.syncAllowedAtHash ?? ''}
-                            onChange={(e) => handleOverrideFieldChanged('syncAllowedAtHash', e.target.value)}
-                        />
-                        {/* <SettingsTextField
-                            label={t('extension.settings.pages.autoSyncVideoSrc')}
-                            value={overrides?.autoSyncVideoSrc ?? defaultPageConfig.autoSyncVideoSrc ?? ''}
-                            onChange={(e) => handleOverrideFieldChanged('autoSyncVideoSrc', e.target.value)}
-                        />
-                        <SettingsTextField
-                            label={t('extension.settings.pages.autoSyncElementId')}
-                            value={overrides?.autoSyncElementId ?? defaultPageConfig.autoSyncElementId ?? ''}
-                            onChange={(e) => handleOverrideFieldChanged('autoSyncElementId', e.target.value)}
-                        />
-                        <SettingsTextField
-                            label={t('extension.settings.pages.ignoreVideoElementsClass')}
-                            value={
-                                overrides?.ignoreVideoElementsClass ?? defaultPageConfig.ignoreVideoElementsClass ?? ''
+                        <PageIntegrationFields
+                            key={pageKey}
+                            values={{
+                                syncAllowedAtPath:
+                                    overrides?.syncAllowedAtPath ?? defaultPageConfig.syncAllowedAtPath ?? '',
+                                syncAllowedAtHash:
+                                    overrides?.syncAllowedAtHash ?? defaultPageConfig.syncAllowedAtHash ?? '',
+                                preferredVideoElementSelector:
+                                    overrides?.preferredVideoElementSelector ??
+                                    defaultPageConfig.preferredVideoElementSelector ??
+                                    '',
+                                ignoreVideoElementsSelector:
+                                    overrides?.ignoreVideoElementsSelector ??
+                                    defaultPageConfig.ignoreVideoElementsSelector ??
+                                    '',
+                                searchShadowRootsForVideoElements:
+                                    overrides?.searchShadowRootsForVideoElements ??
+                                    defaultPageConfig.searchShadowRootsForVideoElements ??
+                                    false,
+                                allowVideoElementsWithBlankSrc:
+                                    overrides?.allowVideoElementsWithBlankSrc ??
+                                    defaultPageConfig.allowVideoElementsWithBlankSrc ??
+                                    false,
+                                videoSrcChangesIndicateNewVideo:
+                                    overrides?.videoSrcChangesIndicateNewVideo ??
+                                    defaultPageConfig.videoSrcChangesIndicateNewVideo ??
+                                    false,
+                                autoSyncEnabled:
+                                    overrides?.autoSyncEnabled ?? defaultPageConfig.autoSyncEnabled ?? false,
+                                autoSyncVideoSrc:
+                                    overrides?.autoSyncVideoSrc ?? defaultPageConfig.autoSyncVideoSrc ?? '',
+                                autoSyncElementId:
+                                    overrides?.autoSyncElementId ?? defaultPageConfig.autoSyncElementId ?? '',
+                            }}
+                            additionalControls={additionalControls}
+                            onChange={(key: keyof PageIntegrationFieldValues, value) =>
+                                handleOverrideFieldChanged(key, value)
                             }
-                            onChange={(e) => handleOverrideFieldChanged('ignoreVideoElementsClass', e.target.value)}
-                        /> */}
-                        {additionalControls}
-                        <LabelWithHoverEffect
-                            control={
-                                <Switch
-                                    checked={
-                                        overrides?.searchShadowRootsForVideoElements ??
-                                        defaultPageConfig.searchShadowRootsForVideoElements ??
-                                        false
-                                    }
-                                    onChange={(e) =>
-                                        handleOverrideFieldChanged(
-                                            'searchShadowRootsForVideoElements',
-                                            e.target.checked
-                                        )
-                                    }
-                                />
-                            }
-                            label={t('extension.settings.pages.searchShadowRootsForVideoElements')}
-                            labelPlacement="start"
-                        />
-                        <LabelWithHoverEffect
-                            control={
-                                <Switch
-                                    checked={
-                                        overrides?.allowVideoElementsWithBlankSrc ??
-                                        defaultPageConfig.allowVideoElementsWithBlankSrc ??
-                                        false
-                                    }
-                                    onChange={(e) =>
-                                        handleOverrideFieldChanged('allowVideoElementsWithBlankSrc', e.target.checked)
-                                    }
-                                />
-                            }
-                            label={t('extension.settings.pages.allowVideoElementsWithBlankSrc')}
-                            labelPlacement="start"
-                        />
-                        <LabelWithHoverEffect
-                            control={
-                                <Switch
-                                    checked={overrides?.autoSyncEnabled ?? defaultPageConfig.autoSyncEnabled ?? false}
-                                    onChange={(e) => handleOverrideFieldChanged('autoSyncEnabled', e.target.checked)}
-                                />
-                            }
-                            label={t('extension.settings.pages.autoSyncEnabled')}
-                            labelPlacement="start"
                         />
                         {/* {!isFirefoxBuild && browser.declarativeNetRequest && (
                             <Tooltip

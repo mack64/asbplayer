@@ -23,13 +23,47 @@ export interface OnlineSubtitleSourceConfig {
 
 export type GenericParseType = 'off' | 'base' | 'aggressive';
 
+export interface GenericPageAutoSyncConfig {
+    enabled?: boolean;
+    videoSrc?: string;
+    elementId?: string;
+}
+
+export interface GenericPageIgnoreVideoElementsConfig {
+    selector?: string;
+}
+
+export interface GenericPageConfig {
+    parse: GenericParseType;
+    syncAllowedAtPath?: string;
+    syncAllowedAtHash?: string;
+    searchShadowRootsForVideoElements?: boolean;
+    allowVideoElementsWithBlankSrc?: boolean;
+    videoSrcChangesIndicateNewVideo?: boolean;
+    preferredVideoElementSelector?: string;
+    autoSync?: GenericPageAutoSyncConfig;
+    ignoreVideoElements?: GenericPageIgnoreVideoElementsConfig;
+}
+
 export interface GenericSubtitleParserState {
     pages: {
-        [host: string]: {
-            parse: GenericParseType;
-        };
+        [host: string]: GenericPageConfig;
     };
 }
+
+export {
+    isValidRegExp,
+    isValidCssSelector,
+    normalizeGenericPageHost,
+    normalizeGenericPageConfig,
+    hasGenericPageCustomizations,
+    genericPageConfigForHost,
+    matchingBuiltInPageKey,
+    genericSubtitleParserOptionsForHost,
+    setGenericSubtitleParserOptionsForHost,
+    setGenericPageConfigForHost,
+    removeGenericPageConfigForHost,
+} from './generic-pages';
 
 export interface ExternalMethodUsage {
     count: number;

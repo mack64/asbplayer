@@ -34,6 +34,7 @@ import { ExtensionGlobalStateProvider } from '@/services/extension-global-state-
 import { isOnTutorialPage } from '@/services/tutorial';
 import { subtitleFileExtensionForUrl } from '@/pages/util';
 import { frameColorSchemeStyleBlock } from '@/services/frame-color-scheme';
+import { genericPageConfigForHost } from '@project/common/global-state';
 import { setGenericSubtitleParserOptionsForHost } from '@/services/generic-subtitle-parser';
 
 declare global {
@@ -338,7 +339,10 @@ export default class VideoDataSyncController {
         const isGenericPage = pageDelegate.config.generic === true;
         const showGenericPageOption =
             !this._isTutorial && (isGenericPage || pageDelegate.config.pageScript === undefined);
-        const genericSubtitleParser = globalState.genericSubtitleParser.pages[window.location.host]?.parse ?? 'off';
+        const genericSubtitleParser = genericPageConfigForHost(
+            globalState.genericSubtitleParser,
+            window.location.host
+        ).parse;
         return this._syncedData
             ? {
                   isLoading: this._syncedData.subtitles === undefined,

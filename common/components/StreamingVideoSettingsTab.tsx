@@ -18,11 +18,20 @@ import Paper from '@mui/material/Paper';
 import { pageMetadata } from '@project/common/pages';
 import Badge from '@mui/material/Badge';
 import IconButton from '@mui/material/IconButton';
+import LanguageIcon from '@mui/icons-material/Language';
 import TuneIcon from '@mui/icons-material/Tune';
 import type { PageConfigMap } from '@project/common/components/SettingsForm';
-import { useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PageSettingsForm from '@project/common/components/PageSettingsForm';
+import GenericPagesSettingsForm from '@project/common/components/GenericPagesSettingsForm';
 import SettingsSection from '@project/common/components/SettingsSection';
+import type { GenericPageConfig, GlobalStateProvider } from '@project/common/global-state';
+import {
+    hasGenericPageCustomizations,
+    matchingBuiltInPageKey,
+    normalizeGenericPageConfig,
+} from '@project/common/global-state';
+import { asbError } from '@project/common/util/log';
 
 const pageSettingsHasModifications = (page: Page) => {
     return (
@@ -44,8 +53,10 @@ interface Props {
     insideApp?: boolean;
     extensionSupportsOverlay?: boolean;
     extensionSupportsPageSettings?: boolean;
+    extensionSupportsGenericPageSettings?: boolean;
     extensionSupportsAnimatedImageCapture?: boolean;
     pageConfigs?: PageConfigMap;
+    globalStateProvider?: GlobalStateProvider;
 }
 
 const StreamingVideoSettingsTab: React.FC<Props> = ({
@@ -55,8 +66,10 @@ const StreamingVideoSettingsTab: React.FC<Props> = ({
     insideApp,
     extensionSupportsOverlay,
     extensionSupportsPageSettings,
+    extensionSupportsGenericPageSettings,
     extensionSupportsAnimatedImageCapture,
     pageConfigs,
+    globalStateProvider,
 }) => {
     const { t } = useTranslation();
     const {
@@ -78,6 +91,111 @@ const StreamingVideoSettingsTab: React.FC<Props> = ({
     } = settings;
     const [pageSettingsFormKey, setPageSettingsFormKey] = useState<keyof PageSettings>('netflix');
     const [pageSettingsFormOpen, setPageSettingsFormOpen] = useState<boolean>(false);
+    const [genericPagesFormOpen, setGenericPagesFormOpen] = useState<boolean>(false);
+    const [genericPages, setGenericPages] = useState<Record<string, GenericPageConfig>>({});
+    const [genericPagesLoaded, setGenericPagesLoaded] = useState<boolean>(false);
+    const genericPagesRef = useRef<Record<string, GenericPageConfig>>({});
+    const genericPagesLoadedRef = useRef(false);
+    const cancelledRef = useRef(false);
+    const writeQueueRef = useRef<Promise<void>>(Promise.resolve());
+    const inFlightWritesRef = useRef(0);
+    const pendingExternalPagesRef = useRef<Record<string, GenericPageConfig> | undefined>(undefined);
+
+    const showAllOtherSites = Boolean(extensionSupportsGenericPageSettings && globalStateProvider && pageConfigs);
+
+    useEffect(() => {
+        if (!showAllOtherSites || !globalStateProvider) return;
+        cancelledRef.current = false;
+        genericPagesLoadedRef.current = false;
+        setGenericPagesLoaded(false);
+        pendingExternalPagesRef.current = undefined;
+
+        void globalStateProvider
+            .get(['genericSubtitleParser'])
+            .then(({ genericSubtitleParser }) => {
+                if (cancelledRef.current) return;
+                const pages = genericSubtitleParser.pages ?? {};
+                genericPagesRef.current = pages;
+                genericPagesLoadedRef.current = true;
+                setGenericPages(pages);
+                setGenericPagesLoaded(true);
+            })
+            .catch((error) => asbError('settings/pages', 'Failed to load generic page settings:', error));
+
+        const unsubscribe = globalStateProvider.onUpdated((state) => {
+            if (state.genericSubtitleParser === undefined) return;
+            const pages = state.genericSubtitleParser.pages ?? {};
+            if (inFlightWritesRef.current > 0) {
+                pendingExternalPagesRef.current = pages;
+                return;
+            }
+            genericPagesRef.current = pages;
+            genericPagesLoadedRef.current = true;
+            setGenericPages(pages);
+            setGenericPagesLoaded(true);
+        });
+
+        return () => {
+            cancelledRef.current = true;
+            unsubscribe();
+        };
+    }, [showAllOtherSites, globalStateProvider]);
+
+    const persistGenericPages = useCallback(
+        (nextPages: Record<string, GenericPageConfig>) => {
+            if (!genericPagesLoadedRef.current || !globalStateProvider) return;
+            genericPagesRef.current = nextPages;
+            pendingExternalPagesRef.current = undefined;
+            setGenericPages(nextPages);
+            inFlightWritesRef.current += 1;
+            writeQueueRef.current = writeQueueRef.current
+                .then(() => globalStateProvider.set({ genericSubtitleParser: { pages: nextPages } }))
+                .catch((error) => asbError('settings/pages', 'Failed to save generic page settings:', error))
+                .finally(() => {
+                    inFlightWritesRef.current = Math.max(0, inFlightWritesRef.current - 1);
+                    if (inFlightWritesRef.current === 0 && pendingExternalPagesRef.current !== undefined) {
+                        const externalPages = pendingExternalPagesRef.current;
+                        pendingExternalPagesRef.current = undefined;
+                        if (!cancelledRef.current) {
+                            genericPagesRef.current = externalPages;
+                            setGenericPages(externalPages);
+                        }
+                    }
+                });
+        },
+        [globalStateProvider]
+    );
+
+    const handleGenericPageChanged = useCallback(
+        (host: string, config: GenericPageConfig) => {
+            if (!genericPagesLoadedRef.current) return;
+            persistGenericPages({
+                ...genericPagesRef.current,
+                [host]: normalizeGenericPageConfig(config),
+            });
+        },
+        [persistGenericPages]
+    );
+
+    const handleGenericPageRemoved = useCallback(
+        (host: string) => {
+            if (!genericPagesLoadedRef.current || !(host in genericPagesRef.current)) return;
+            const nextPages = { ...genericPagesRef.current };
+            delete nextPages[host];
+            persistGenericPages(nextPages);
+        },
+        [persistGenericPages]
+    );
+
+    const genericPagesHasModifications = useMemo(() => {
+        if (!pageConfigs) return false;
+        return Object.entries(genericPages).some(
+            ([host, config]) =>
+                matchingBuiltInPageKey(host, pageConfigs, streamingPages) === undefined &&
+                hasGenericPageCustomizations(config)
+        );
+    }, [genericPages, pageConfigs, streamingPages]);
+
     return (
         <>
             {extensionSupportsPageSettings && pageConfigs && pageSettingsFormKey && (
@@ -91,6 +209,18 @@ const StreamingVideoSettingsTab: React.FC<Props> = ({
                     onPageChanged={(key, page) =>
                         onSettingsChanged({ streamingPages: { ...streamingPages, [key]: page } })
                     }
+                />
+            )}
+            {showAllOtherSites && pageConfigs && (
+                <GenericPagesSettingsForm
+                    open={genericPagesFormOpen}
+                    loaded={genericPagesLoaded}
+                    pages={genericPages}
+                    pageConfigs={pageConfigs}
+                    streamingPages={streamingPages}
+                    onClose={() => setGenericPagesFormOpen(false)}
+                    onPageChanged={handleGenericPageChanged}
+                    onPageRemoved={handleGenericPageRemoved}
                 />
             )}
             <Stack spacing={1}>
@@ -313,6 +443,43 @@ const StreamingVideoSettingsTab: React.FC<Props> = ({
                                             </TableRowWithHoverEffect>
                                         );
                                     })}
+                                    {showAllOtherSites && (
+                                        <TableRowWithHoverEffect
+                                            key="all-other-sites"
+                                            onClick={() => setGenericPagesFormOpen(true)}
+                                        >
+                                            <TableCell
+                                                sx={{
+                                                    width: 48,
+                                                    p: 0,
+                                                }}
+                                            >
+                                                <LanguageIcon
+                                                    sx={{
+                                                        fontSize: 24,
+                                                        display: 'block',
+                                                        ml: '18px',
+                                                        mr: '6px',
+                                                    }}
+                                                />
+                                            </TableCell>
+                                            <TableCell align="left">
+                                                {t('extension.settings.pages.allOtherSites')}
+                                            </TableCell>
+                                            <TableCell align="right">
+                                                <Badge
+                                                    invisible={!genericPagesHasModifications}
+                                                    color="warning"
+                                                    badgeContent=" "
+                                                    variant="dot"
+                                                >
+                                                    <IconButton>
+                                                        <TuneIcon />
+                                                    </IconButton>
+                                                </Badge>
+                                            </TableCell>
+                                        </TableRowWithHoverEffect>
+                                    )}
                                 </TableBody>
                             </Table>
                         </TableContainer>

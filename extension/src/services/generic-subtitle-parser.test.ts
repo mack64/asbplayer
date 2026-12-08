@@ -3,6 +3,8 @@ import { ExtensionGlobalStateProvider } from '@project/extension/src/services/ex
 import { MockStorageArea } from '@project/extension/src/services/mock-storage-area';
 import {
     genericSubtitleParserOptionsForHost,
+    removeGenericPageConfigForHost,
+    setGenericPageConfigForHost,
     setGenericSubtitleParserOptionsForHost,
 } from '@project/extension/src/services/generic-subtitle-parser';
 
@@ -36,16 +38,33 @@ it('stores the parse type for each host', async () => {
     });
 });
 
-it('replaces the previous parse type', async () => {
+it('replaces the previous parse type while preserving other page config fields', async () => {
     const globalState = new ExtensionGlobalStateProvider(new MockStorageArea());
 
-    await setGenericSubtitleParserOptionsForHost(globalState, 'example.com', 'aggressive');
+    await setGenericPageConfigForHost(globalState, 'example.com', {
+        parse: 'aggressive',
+        searchShadowRootsForVideoElements: true,
+        autoSync: { enabled: true, elementId: 'player' },
+        ignoreVideoElements: { selector: '.preview' },
+    });
     await setGenericSubtitleParserOptionsForHost(globalState, 'example.com', 'off');
 
     expect(await genericSubtitleParserOptionsForHost(globalState, 'example.com')).toEqual({
         parse: 'off',
+        searchShadowRootsForVideoElements: true,
+        autoSync: { enabled: true, elementId: 'player' },
+        ignoreVideoElements: { selector: '.preview' },
     });
-    expect((await globalState.get(['genericSubtitleParser'])).genericSubtitleParser.pages['example.com']).toEqual({
-        parse: 'off',
+});
+
+it('removes a configured host', async () => {
+    const globalState = new ExtensionGlobalStateProvider(new MockStorageArea());
+
+    await setGenericPageConfigForHost(globalState, 'example.com', {
+        parse: 'base',
+        allowVideoElementsWithBlankSrc: true,
     });
+    await removeGenericPageConfigForHost(globalState, 'example.com');
+
+    expect((await globalState.get(['genericSubtitleParser'])).genericSubtitleParser.pages).toEqual({});
 });
