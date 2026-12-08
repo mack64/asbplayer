@@ -107,7 +107,7 @@ import { useRecipeKeyBindings } from '@project/common/hooks/use-recipe-key-bindi
 import { useSwipe } from '@project/common/app/hooks/use-swipe';
 import type { Direction } from '@project/common/app/hooks/use-swipe';
 
-import '@project/common/app/components/subtitles.css';
+import '@project/common/components/subtitles.css';
 import i18n from 'i18next';
 import type { TFunction } from 'i18next';
 
@@ -120,7 +120,7 @@ import { useTokenSelection } from '@project/common/app/hooks/use-token-selection
 import { useFullscreen } from '@project/common/app/hooks/use-fullscreen';
 import MobileVideoOverlay from '@project/common/components/MobileVideoOverlay';
 import BlurOverlay from '@project/common/app/components/BlurOverlay';
-import { CachedLocalStorage } from '@project/common/app/services/cached-local-storage';
+import { CachedLocalStorage } from '@project/common/util/cached-local-storage';
 import useLastScrollableControlType from '@project/common/hooks/use-last-scrollable-control-type';
 import type { Theme } from '@mui/material/styles';
 
