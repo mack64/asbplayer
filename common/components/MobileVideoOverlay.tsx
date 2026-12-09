@@ -9,7 +9,7 @@ import NoteAddIcon from '@mui/icons-material/NoteAdd';
 import NavigateBeforeIcon from '@mui/icons-material/NavigateBefore';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 import FiberManualRecordIcon from '@mui/icons-material/FiberManualRecord';
-import { ControlType, PostMineAction } from '@project/common';
+import { ControlType, PostMineAction } from '@project/common/model';
 import type { MobileOverlayModel, PlayMode } from '@project/common';
 
 import { makeStyles } from '@mui/styles';

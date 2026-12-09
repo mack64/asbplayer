@@ -11,7 +11,7 @@ import type { Theme } from '@mui/material/styles';
 import Button from '@mui/material/Button';
 import { useTranslation } from 'react-i18next';
 import { v4 as uuidv4 } from 'uuid';
-import { AutoPausePreference, PlayMode, PostMinePlayback } from '@project/common';
+import { AutoPausePreference, PlayMode, PostMinePlayback } from '@project/common/model';
 import type { ForceCaptureKind } from '@project/common/external-commands/commands';
 import type {
     AudioTrackModel,
